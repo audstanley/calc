@@ -61,6 +61,10 @@ make build
 make clean
 ```
 
+## Code Coverage
+
+90% code coverage
+
 ## License
 
 MIT License
