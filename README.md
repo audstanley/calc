@@ -22,6 +22,38 @@ calc eval "sin(pi/2) + cos(pi)"
 calc eval "x + y" --var "x=10" --var "y=5"
 ```
 
+## Features
+
+**Operators:** `+`, `-`, `*`, `/`, `^`, `%`, `<<`, `>>`, `&`, `|`, `^`
+
+**Functions:** sin, cos, tan, asin, acos, atan, log, ln, logn, sqrt, abs, pow, ceil, floor, round, min, max
+
+**Constants:** pi, e
+
+**Number modes:**
+- `--bin` : binary mode (e.g., `calc eval --bin "0b1010 + 0b10"`)
+- `--hex` : hex mode (e.g., `calc eval --hex "0xFF * 0x0F"`)
+
+## Examples
+
+```bash
+calc eval "2^128"
+calc eval "sin(pi/2) + cos(pi)"
+calc eval "x + y * 2" --var "x=10" --var "y=5"
+calc eval --bin "0b10101010 ^ 0b11001100"
+calc eval --hex "0xFF + 0x01"
+calc eval "log(1000) + ln(e)"
+calc eval "ceil(3.14) + floor(2.9)"
+calc eval "min(5, 10, 3) + max(5, 10, 3)"
+```
+
+## Build
+
+```bash
+make build
+make clean
+```
+
 ## License
 
 MIT License
