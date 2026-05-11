@@ -22,6 +22,7 @@ Variables: You can define variables using --var flag
 Examples:
   calc eval "2 + 3 * 4"
   calc eval "sin(pi/2) + cos(pi)"
+  calc eval "sin(90)" --dec
   calc eval "x + y" --var "x=5" --var "y=3"
   calc eval "log(100) + ln(e)"
   calc eval --bin "1010 ^ 100"
@@ -49,6 +50,7 @@ Examples:
 
 		binMode, _ := cmd.Flags().GetBool("bin")
 		hexMode, _ := cmd.Flags().GetBool("hex")
+		decMode, _ := cmd.Flags().GetBool("dec")
 
 		if binMode && hexMode {
 			return fmt.Errorf("--bin and --hex are mutually exclusive")
@@ -61,6 +63,13 @@ Examples:
 			mode = lexer.HEX
 		} else {
 			mode = lexer.BASE10
+		}
+
+		var trigMode lexer.TrigMode
+		if decMode {
+			trigMode = lexer.TRIG_DEGREES
+		} else {
+			trigMode = lexer.TRIG_RADIANS
 		}
 
 		lexerInstance := lexer.NewLexerWithMode(expression, mode)
@@ -76,7 +85,7 @@ Examples:
 			}
 		}
 
-		p := lexer.NewParserWithMode(tokens, mode)
+		p := lexer.NewParserWithModeAndTrig(tokens, mode, trigMode)
 		ast, err := p.Parse()
 		if err != nil {
 			return fmt.Errorf("parsing error: %v", err)
@@ -109,6 +118,7 @@ func init() {
 	evaluateCmd.Flags().StringSliceVarP(&varSlice, "var", "v", []string{}, "Define a variable (e.g., --var 'x=5')")
 	evaluateCmd.Flags().Bool("bin", false, "Use binary mode for number parsing")
 	evaluateCmd.Flags().Bool("hex", false, "Use hex mode for number parsing")
+	evaluateCmd.Flags().Bool("dec", false, "Use degrees for trigonometric functions")
 }
 
 var varSlice []string

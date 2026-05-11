@@ -15,6 +15,21 @@ type BigIntEvaluator interface {
 	BigIntResult() *big.Int
 }
 
+type NumberMode int
+
+const (
+	BASE10 NumberMode = iota
+	BINARY
+	HEX
+)
+
+type TrigMode int
+
+const (
+	TRIG_RADIANS TrigMode = iota
+	TRIG_DEGREES
+)
+
 type NumberNode struct {
 	Value float64
 }
@@ -146,8 +161,9 @@ func (n *UnaryOperatorNode) Eval(vars map[string]float64) (float64, error) {
 }
 
 type FunctionNode struct {
-	Name string
-	Args []ExpressionNode
+	Name     string
+	Args     []ExpressionNode
+	trigMode TrigMode
 }
 
 func (n *FunctionNode) Eval(vars map[string]float64) (float64, error) {
@@ -166,32 +182,53 @@ func (n *FunctionNode) Eval(vars map[string]float64) (float64, error) {
 		if len(args) != 1 {
 			return 0, fmt.Errorf("sin requires 1 argument")
 		}
+		if n.trigMode == TRIG_DEGREES {
+			return math.Sin(args[0] * math.Pi / 180), nil
+		}
 		return math.Sin(args[0]), nil
 	case "cos":
 		if len(args) != 1 {
 			return 0, fmt.Errorf("cos requires 1 argument")
+		}
+		if n.trigMode == TRIG_DEGREES {
+			return math.Cos(args[0] * math.Pi / 180), nil
 		}
 		return math.Cos(args[0]), nil
 	case "tan":
 		if len(args) != 1 {
 			return 0, fmt.Errorf("tan requires 1 argument")
 		}
+		if n.trigMode == TRIG_DEGREES {
+			return math.Tan(args[0] * math.Pi / 180), nil
+		}
 		return math.Tan(args[0]), nil
 	case "asin":
 		if len(args) != 1 {
 			return 0, fmt.Errorf("asin requires 1 argument")
 		}
-		return math.Asin(args[0]), nil
+		result := math.Asin(args[0])
+		if n.trigMode == TRIG_DEGREES {
+			return result * 180 / math.Pi, nil
+		}
+		return result, nil
 	case "acos":
 		if len(args) != 1 {
 			return 0, fmt.Errorf("acos requires 1 argument")
 		}
-		return math.Acos(args[0]), nil
+		result := math.Acos(args[0])
+		if n.trigMode == TRIG_DEGREES {
+			return result * 180 / math.Pi, nil
+		}
+		return result, nil
 	case "atan":
 		if len(args) != 1 {
 			return 0, fmt.Errorf("atan requires 1 argument")
 		}
-		return math.Atan(args[0]), nil
+		result := math.Atan(args[0])
+		if n.trigMode == TRIG_DEGREES {
+			return result * 180 / math.Pi, nil
+		}
+		return result, nil
 	case "log":
 		if len(args) != 1 {
 			return 0, fmt.Errorf("log requires 1 argument")
@@ -278,6 +315,16 @@ func (n *FunctionNode) Eval(vars map[string]float64) (float64, error) {
 		return math.Pi, nil
 	case "e":
 		return math.E, nil
+	case "deg2rad":
+		if len(args) != 1 {
+			return 0, fmt.Errorf("deg2rad requires 1 argument")
+		}
+		return args[0] * math.Pi / 180, nil
+	case "rad2deg":
+		if len(args) != 1 {
+			return 0, fmt.Errorf("rad2deg requires 1 argument")
+		}
+		return args[0] * 180 / math.Pi, nil
 	default:
 		val, ok := vars[n.Name]
 		if !ok {
@@ -288,9 +335,10 @@ func (n *FunctionNode) Eval(vars map[string]float64) (float64, error) {
 }
 
 type Parser struct {
-	tokens []Token
-	pos    int
-	mode   NumberMode
+	tokens   []Token
+	pos      int
+	mode     NumberMode
+	trigMode TrigMode
 }
 
 func NewParser(tokens []Token) *Parser {
@@ -298,10 +346,15 @@ func NewParser(tokens []Token) *Parser {
 }
 
 func NewParserWithMode(tokens []Token, mode NumberMode) *Parser {
+	return NewParserWithModeAndTrig(tokens, mode, TRIG_RADIANS)
+}
+
+func NewParserWithModeAndTrig(tokens []Token, mode NumberMode, trigMode TrigMode) *Parser {
 	return &Parser{
-		tokens: tokens,
-		pos:    0,
-		mode:   mode,
+		tokens:   tokens,
+		pos:      0,
+		mode:     mode,
+		trigMode: trigMode,
 	}
 }
 
@@ -561,7 +614,9 @@ func (p *Parser) parsePrimary() (ExpressionNode, error) {
 			return &NumberNode{Value: val}, nil
 		}
 
-		return &FunctionNode{Name: tok.Value}, nil
+		fn := &FunctionNode{Name: tok.Value}
+		fn.trigMode = p.trigMode
+		return fn, nil
 	}
 
 	if tok.Type == LPAREN {
@@ -627,5 +682,7 @@ func (p *Parser) parseFunction(name string) (ExpressionNode, error) {
 		return nil, err
 	}
 
-	return &FunctionNode{Name: name, Args: args}, nil
+	fn := &FunctionNode{Name: name, Args: args}
+	fn.trigMode = p.trigMode
+	return fn, nil
 }
