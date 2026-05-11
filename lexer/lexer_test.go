@@ -1379,6 +1379,131 @@ func TestParser_TrigFunctions(t *testing.T) {
 	}
 }
 
+func TestParser_TrigFunctionsDegrees(t *testing.T) {
+	tests := []struct {
+		input    string
+		expected float64
+	}{
+		{"sin(90)", 1},
+		{"sin(0)", 0},
+		{"sin(30)", 0.5},
+		{"cos(0)", 1},
+		{"cos(60)", 0.5},
+		{"tan(45)", 1},
+		{"tan(0)", 0},
+		{"asin(0.5)", 30},
+		{"asin(1)", 90},
+		{"acos(1)", 0},
+		{"acos(0.5)", 60},
+		{"atan(1)", 45},
+		{"atan(0)", 0},
+	}
+
+	for _, tt := range tests {
+		tokens := Lex(tt.input)
+		parser := NewParserWithModeAndTrig(tokens, BASE10, TRIG_DEGREES)
+		node, err := parser.Parse()
+		if err != nil {
+			t.Errorf("Parse(%q) error: %v", tt.input, err)
+			continue
+		}
+		result, err := node.Eval(nil)
+		if err != nil {
+			t.Errorf("Eval(%q) error: %v", tt.input, err)
+			continue
+		}
+		if math.Abs(result-tt.expected) > 0.00000001 {
+			t.Errorf("Parse(%q).Eval() = %v, want %v", tt.input, result, tt.expected)
+		}
+	}
+}
+
+func TestParser_Deg2Rad(t *testing.T) {
+	tests := []struct {
+		input    string
+		expected float64
+	}{
+		{"deg2rad(90)", math.Pi / 2},
+		{"deg2rad(180)", math.Pi},
+		{"deg2rad(0)", 0},
+		{"deg2rad(45)", math.Pi / 4},
+		{"deg2rad(360)", 2 * math.Pi},
+	}
+
+	for _, tt := range tests {
+		tokens := Lex(tt.input)
+		parser := NewParser(tokens)
+		node, err := parser.Parse()
+		if err != nil {
+			t.Errorf("Parse(%q) error: %v", tt.input, err)
+			continue
+		}
+		result, err := node.Eval(nil)
+		if err != nil {
+			t.Errorf("Eval(%q) error: %v", tt.input, err)
+			continue
+		}
+		if math.Abs(result-tt.expected) > 0.00000001 {
+			t.Errorf("Parse(%q).Eval() = %v, want %v", tt.input, result, tt.expected)
+		}
+	}
+}
+
+func TestParser_Rad2Deg(t *testing.T) {
+	tests := []struct {
+		input    string
+		expected float64
+	}{
+		{"rad2deg(pi/2)", 90},
+		{"rad2deg(pi)", 180},
+		{"rad2deg(0)", 0},
+		{"rad2deg(pi/4)", 45},
+		{"rad2deg(2*pi)", 360},
+	}
+
+	for _, tt := range tests {
+		tokens := Lex(tt.input)
+		parser := NewParser(tokens)
+		node, err := parser.Parse()
+		if err != nil {
+			t.Errorf("Parse(%q) error: %v", tt.input, err)
+			continue
+		}
+		result, err := node.Eval(nil)
+		if err != nil {
+			t.Errorf("Eval(%q) error: %v", tt.input, err)
+			continue
+		}
+		if math.Abs(result-tt.expected) > 0.00000001 {
+			t.Errorf("Parse(%q).Eval() = %v, want %v", tt.input, result, tt.expected)
+		}
+	}
+}
+
+func TestParser_Deg2RadWrongArgs(t *testing.T) {
+	tests := []struct {
+		input string
+	}{
+		{"deg2rad()"},
+		{"deg2rad(1, 2)"},
+		{"rad2deg()"},
+		{"rad2deg(1, 2)"},
+	}
+
+	for _, tt := range tests {
+		tokens := Lex(tt.input)
+		parser := NewParser(tokens)
+		node, err := parser.Parse()
+		if err != nil {
+			t.Fatalf("Parse(%q) error: %v", tt.input, err)
+		}
+		_, err = node.Eval(nil)
+		if err == nil {
+			t.Errorf("Expected error for %q", tt.input)
+		}
+	}
+}
+
 func TestParser_FloatPrecision(t *testing.T) {
 	// Test that floating point operations maintain reasonable precision
 	tokens := Lex("0.1 + 0.2")

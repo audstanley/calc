@@ -5,14 +5,6 @@ import (
 	"strconv"
 )
 
-type NumberMode int
-
-const (
-	BASE10 NumberMode = iota
-	BINARY
-	HEX
-)
-
 type ItemType int
 
 const (
@@ -194,6 +186,11 @@ func (l *Lexer) Run() []Token {
 
 func Lex(input string) []Token {
 	lexer := NewLexer(input)
+	return lexer.Run()
+}
+
+func LexWithMode(input string, mode NumberMode) []Token {
+	lexer := NewLexerWithMode(input, mode)
 	return lexer.Run()
 }
 
