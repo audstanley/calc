@@ -1,0 +1,7 @@
+calc
+*.out
+*.html
+*.exe
+vendor/
+dist/
+.env
